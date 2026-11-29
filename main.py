@@ -1,5 +1,9 @@
 from pydantic import BaseModel
-from fastapi import FastAPI, HTTPException          # NEW
+from fastapi import FastAPI, HTTPException 
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+from database import engine
+from models import CompanyDB         # NEW
 
 app = FastAPI()
 
@@ -25,7 +29,12 @@ def find_company(company_id: int):
 
 @app.get("/companies")
 def list_companies():
-    return companies
+    with Session(engine) as session:
+        rows = session.scalars(select(CompanyDB).order_by(CompanyDB.id)).all()
+        result = []
+        for c in rows:
+            result.append({"id": c.id, "name": c.name, "sector": c.sector})
+        return result
 
 @app.post("/companies", status_code=201)
 def add_company(company: Company):
@@ -38,6 +47,7 @@ def add_company(company: Company):
 @app.get("/companies/{company_id}")
 def get_company(company_id: int):
     return find_company(company_id)
+
 
 @app.put("/companies/{company_id}")
 def update_company(company_id: int, company: CompanyUpdate):
